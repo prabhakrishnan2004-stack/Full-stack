@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lab Exercise</title>
+    <style>
+        body { text-align: center; font-family: Arial; padding: 30px; background: #f4f4f4; }
+        .box { background: white; padding: 20px; border-radius: 8px; display: inline-block; }
+        button { padding: 10px 20px; margin: 5px; color: white; border: none; cursor: pointer; }
+        .btn-run { background: #007bff; }
+        .btn-reset { background: #6c757d; }
+    </style>
+</head>
+<body>
+
+    <div class="box">
+        <h1>Lab Website</h1>
+        <p>Click the buttons to test JavaScript states.</p>
+        
+        <p id="msg">Status: Waiting...</p>
+        <button class="btn-run" onclick="runLab()">Run Code</button>
+        <button class="btn-reset" onclick="resetLab()">Reset</button>
+    </div>
+
+    <script>
+        function runLab() {
+            document.getElementById("msg").innerText = "Status: JavaScript works!";
+            document.getElementById("msg").style.color = "green";
+        }
+
+        function resetLab() {
+            document.getElementById("msg").innerText = "Status: Waiting...";
+            document.getElementById("msg").style.color = "black";
+        }
+    </script>
+
+</body>
+</html>
