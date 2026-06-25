@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Chat Application</title>
+
+<style>
+:root{
+    --primary:#2563eb;
+    --secondary:#f1f5f9;
+    --bg:#f8fafc;
+    --card:#ffffff;
+    --text:#1e293b;
+    --border:#e2e8f0;
+}
+
+.dark{
+    --bg:#0f172a;
+    --card:#1e293b;
+    --secondary:#334155;
+    --text:#f8fafc;
+    --border:#475569;
+}
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Segoe UI',sans-serif;
+}
+
+body{
+    background:var(--bg);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    transition:.3s;
+}
+
+.chat-app{
+    width:450px;
+    height:750px;
+    background:var(--card);
+    border-radius:20px;
+    overflow:hidden;
+    box-shadow:0 10px 35px rgba(0,0,0,.15);
+    display:flex;
+    flex-direction:column;
+}
+
+.header{
+    background:var(--primary);
+    color:white;
+    padding:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.header h2{
+    font-size:20px;
+}
+
+.actions{
+    display:flex;
+    gap:8px;
+}
+
+.actions button{
+    border:none;
+    padding:8px 10px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.top-bar{
+    padding:10px;
+    border-bottom:1px solid var(--border);
+}
+
+.top-bar input{
+    width:100%;
+    padding:10px;
+    border:1px solid var(--border);
+    border-radius:10px;
+}
+
+.chat-box{
+    flex:1;
+    overflow-y:auto;
+    padding:15px;
+}
+
+.message{
+    max-width:80%;
+    padding:12px;
+    margin:10px 0;
+    border-radius:15px;
+    animation:fade .3s ease;
+}
+
+.sent{
+    background:var(--primary);
+    color:white;
+    margin-left:auto;
+}
+
+.received{
+    background:var(--secondary);
+    color:var(--text);
+}
+
+.meta{
+    font-size:11px;
+    margin-top:5px;
+    opacity:.8;
+    text-align:right;
+}
+
+.typing{
+    padding:8px 15px;
+    color:gray;
+    font-style:italic;
+    display:none;
+}
+
+.bottom{
+    border-top:1px solid var(--border);
+    padding:10px;
+}
+
+.tools{
+    display:flex;
+    gap:5px;
+    margin-bottom:8px;
+}
+
+.tools select,
+.tools input[type=file]{
+    flex:1;
+}
+
+.input-area{
+    display:flex;
+    gap:8px;
+}
+
+.input-area input{
+    flex:1;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    outline:none;
+}
+
+.send-btn{
+    border:none;
+    background:var(--primary);
+    color:white;
+    padding:12px 18px;
+    border-radius:10px;
+    cursor:pointer;
+}
+
+img.preview{
+    width:150px;
+    border-radius:10px;
+    margin-top:5px;
+}
+
+@keyframes fade{
+    from{
+        opacity:0;
+        transform:translateY(10px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="chat-app">
+
+    <div class="header">
+        <h2>💬 Smart Chat</h2>
+
+        <div class="actions">
+            <button onclick="toggleTheme()">🌙</button>
+            <button onclick="exportChat()">📥</button>
+            <button onclick="clearChat()">🗑️</button>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <input
+            type="text"
+            id="searchBox"
+            placeholder="Search messages..."
+            onkeyup="searchMessages()">
+    </div>
+
+    <div class="chat-box" id="chatBox"></div>
+
+    <div class="typing" id="typingIndicator">
+        🤖 Bot is typing...
+    </div>
+
+    <div class="bottom">
+
+        <div class="tools">
+
+            <select id="emojiPicker">
+                <option value="">😀 Emoji</option>
+                <option>😀</option>
+                <option>😂</option>
+                <option>😍</option>
+                <option>🔥</option>
+                <option>👍</option>
+                <option>❤️</option>
+            </select>
+
+            <input type="file" id="fileInput">
+
+        </div>
+
+        <div class="input-area">
+            <input
+                type="text"
+                id="messageInput"
+                placeholder="Type message...">
+
+            <button
+                class="send-btn"
+                onclick="sendMessage()">
+                Send
+            </button>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const chatBox = document.getElementById("chatBox");
+const input = document.getElementById("messageInput");
+const typing = document.getElementById("typingIndicator");
+
+loadChat();
+
+function currentTime(){
+    return new Date().toLocaleTimeString([],{
+        hour:'2-digit',
+        minute:'2-digit'
+    });
+}
+
+function createMessage(content,type){
+
+    const div = document.createElement("div");
+    div.className = `message ${type}`;
+
+    div.innerHTML = `
+        <div>${content}</div>
+        <div class="meta">
+            ${currentTime()}
+            ${type==="sent"
+                ? '<span class="status"> ✓ Sent</span>'
+                : ''
+            }
+        </div>
+    `;
+
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    saveChat();
+
+    if(type==="sent"){
+        setTimeout(()=>{
+            let status =
+            div.querySelector(".status");
+
+            if(status)
+                status.innerHTML=" ✓✓ Read";
+
+            saveChat();
+        },2000);
+    }
+}
+
+function sendMessage(){
+
+    const msg = input.value.trim();
+
+    if(msg==="") return;
+
+    createMessage(msg,"sent");
+
+    input.value="";
+
+    typing.style.display="block";
+
+    setTimeout(()=>{
+
+        typing.style.display="none";
+
+        createMessage(
+            generateBotReply(msg),
+            "received"
+        );
+
+    },1200);
+}
+
+function generateBotReply(text){
+
+    text = text.toLowerCase();
+
+    const replies = {
+
+        "hi":"Hello 👋",
+        "hello":"Hi there!",
+        "project":"Tell me about your project.",
+        "html":"HTML structures a webpage.",
+        "css":"CSS styles webpages.",
+        "javascript":"JavaScript adds interactivity.",
+        "bye":"Goodbye!"
+    };
+
+    return replies[text]
+        || "🤖 Received: " + text;
+}
+
+document
+.getElementById("emojiPicker")
+.addEventListener("change",function(){
+
+    input.value += this.value;
+
+});
+
+document
+.getElementById("fileInput")
+.addEventListener("change",function(){
+
+    const file = this.files[0];
+
+    if(!file) return;
+
+    if(file.type.startsWith("image")){
+
+        const reader = new FileReader();
+
+        reader.onload = function(e){
+
+            createMessage(
+                `<img
+                    src="${e.target.result}"
+                    class="preview">`,
+                "sent"
+            );
+        };
+
+        reader.readAsDataURL(file);
+
+    }else{
+
+        createMessage(
+            `📎 ${file.name}`,
+            "sent"
+        );
+    }
+});
+
+function saveChat(){
+
+    localStorage.setItem(
+        "advancedChat",
+        chatBox.innerHTML
+    );
+}
+
+function loadChat(){
+
+    const data =
+    localStorage.getItem(
+        "advancedChat"
+    );
+
+    if(data){
+
+        chatBox.innerHTML=data;
+
+    }else{
+
+        createMessage(
+            "Welcome to Smart Chat!",
+            "received"
+        );
+    }
+}
+
+function clearChat(){
+
+    if(confirm("Clear chat history?")){
+
+        localStorage.removeItem(
+            "advancedChat"
+        );
+
+        chatBox.innerHTML="";
+
+        createMessage(
+            "Chat cleared.",
+            "received"
+        );
+    }
+}
+
+function searchMessages(){
+
+    let keyword =
+    document.getElementById(
+        "searchBox"
+    ).value.toLowerCase();
+
+    document
+    .querySelectorAll(".message")
+    .forEach(msg=>{
+
+        msg.style.display =
+        msg.innerText
+        .toLowerCase()
+        .includes(keyword)
+        ? "block"
+        : "none";
+
+    });
+}
+
+function exportChat(){
+
+    let content =
+    chatBox.innerText;
+
+    let blob =
+    new Blob([content],{
+        type:"text/plain"
+    });
+
+    let a =
+    document.createElement("a");
+
+    a.href =
+    URL.createObjectURL(blob);
+
+    a.download =
+    "chat-history.txt";
+
+    a.click();
+}
+
+function toggleTheme(){
+
+    document.body
+    .classList.toggle("dark");
+}
+
+input.addEventListener(
+    "keypress",
+    e=>{
+        if(e.key==="Enter")
+            sendMessage();
+    }
+);
+
+</script>
+
+</body>
+</html>
